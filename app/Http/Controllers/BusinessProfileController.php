@@ -3,6 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Agency;
+use App\Models\AuditLog;
+use App\Models\BusinessProfile;
+use App\Models\User;
+use App\Services\BusinessServiceRecommender;
 use App\Services\DocumentVerificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -72,7 +76,11 @@ class BusinessProfileController extends Controller
         ]);
     }
 
-    public function store(Request $request, DocumentVerificationService $documentVerification): RedirectResponse
+    public function store(
+        Request $request,
+        DocumentVerificationService $documentVerification,
+        BusinessServiceRecommender $recommendations,
+    ): RedirectResponse
     {
         if ($request->user()->isAdmin() || $request->user()->businessProfile()->exists()) {
             return redirect()->route('dashboard');
@@ -106,12 +114,12 @@ class BusinessProfileController extends Controller
             'privacy_consent' => ['accepted'],
         ])->after(function ($validator) use ($request): void {
             $challenges = $request->input('challenges', []);
-            if (is_array($challenges) && in_array('Other', $challenges, true) && blank($request->input('challenge_other'))) {
+            if (\is_array($challenges) && \in_array('Other', $challenges, true) && blank($request->input('challenge_other'))) {
                 $validator->errors()->add('challenge_other', 'Please specify the other key challenge.');
             }
 
             $productionInputs = $request->input('production_inputs', []);
-            if (is_array($productionInputs) && in_array('Other', $productionInputs, true) && blank($request->input('production_input_other'))) {
+            if (\is_array($productionInputs) && \in_array('Other', $productionInputs, true) && blank($request->input('production_input_other'))) {
                 $validator->errors()->add('production_input_other', 'Please specify the other production input.');
             }
         })->validate();
@@ -140,7 +148,17 @@ class BusinessProfileController extends Controller
                 'documents' => $documentVerification->storeUploads($request, $profile, $profile->documents ?? []),
             ]);
             $profile->usedAgencies()->sync($validated['agency_ids'] ?? []);
+            AuditLog::query()->create([
+                'agency_id' => null,
+                'user_id' => $user->id,
+                'entity_type' => BusinessProfile::class,
+                'entity_id' => $profile->id,
+                'action' => 'msme.profile_created',
+                'changes' => ['after' => $this->profileAuditSnapshot($user, $profile)],
+            ]);
         });
+
+        $recommendations->notifyNewRecommendations($user, $user->businessProfile()->firstOrFail());
 
         return redirect()->route('dashboard')->with('status', 'Your business profile has been saved.');
     }
@@ -165,18 +183,31 @@ class BusinessProfileController extends Controller
         ]);
     }
 
-    public function update(Request $request, DocumentVerificationService $documentVerification): RedirectResponse
+    public function update(
+        Request $request,
+        DocumentVerificationService $documentVerification,
+        BusinessServiceRecommender $recommendations,
+    ): RedirectResponse
     {
         $user = $request->user();
         abort_if($user->isAdmin(), 404);
 
         $profile = $user->businessProfile()->firstOrFail();
+        $previousRecommendations = $recommendations->recommendedIds($profile);
+        $before = $this->profileAuditSnapshot($user, $profile);
 
         $validated = Validator::make($request->all(), [
             'given_name' => ['required', 'string', 'max:255', 'regex:/^[\pL\s]+$/u'],
             'last_name' => ['required', 'string', 'max:255', 'regex:/^[\pL\s]+$/u'],
             'suffix' => ['nullable', Rule::in(['Jr.', 'Sr.', 'II', 'III', 'IV', 'V'])],
             'business_name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'mobile_number' => ['required', 'string', 'regex:/^[0-9]{11}$/'],
+            'province' => ['required', 'string', 'max:255'],
+            'municipality' => ['required', 'string', 'max:255'],
+            'barangay' => ['required', 'string', 'max:255'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'business_type' => ['required', Rule::in(self::BUSINESS_TYPES)],
             'year_established' => ['required', 'integer', 'min:1', 'max:'.now()->year],
             'total_assets' => ['required', 'numeric', 'min:0', 'max:9999999999999.99'],
@@ -230,7 +261,7 @@ class BusinessProfileController extends Controller
                 $newImagePaths[] = $backgroundPicturePath;
             }
 
-            DB::transaction(function () use ($profile, $user, $validated, $profilePicturePath, $backgroundPicturePath, $request, $documentVerification): void {
+            DB::transaction(function () use ($profile, $user, $validated, $profilePicturePath, $backgroundPicturePath, $request, $documentVerification, $before): void {
                 $profile->update([
                     'business_type' => $validated['business_type'],
                     'established_year' => (int) $validated['year_established'],
@@ -264,6 +295,13 @@ class BusinessProfileController extends Controller
                     'last_name' => $validated['last_name'],
                     'suffix' => $validated['suffix'] ?? null,
                     'business_name' => $validated['business_name'],
+                    'email' => $validated['email'],
+                    'mobile_number' => $validated['mobile_number'],
+                    'province' => $validated['province'],
+                    'municipality' => $validated['municipality'],
+                    'barangay' => $validated['barangay'],
+                    'latitude' => $validated['latitude'] ?? null,
+                    'longitude' => $validated['longitude'] ?? null,
                 ];
                 if ($profilePicturePath !== null) {
                     $userAttributes['profile_picture_path'] = $profilePicturePath;
@@ -280,6 +318,17 @@ class BusinessProfileController extends Controller
                         $profile,
                         $profile->documents ?? [],
                     ),
+                ]);
+                AuditLog::query()->create([
+                    'agency_id' => null,
+                    'user_id' => $user->id,
+                    'entity_type' => BusinessProfile::class,
+                    'entity_id' => $profile->id,
+                    'action' => 'msme.profile_updated',
+                    'changes' => [
+                        'before' => $before,
+                        'after' => $this->profileAuditSnapshot($user, $profile),
+                    ],
                 ]);
             });
         } catch (\Throwable $exception) {
@@ -301,6 +350,12 @@ class BusinessProfileController extends Controller
                 throw new \RuntimeException('Unable to remove a replaced profile image.');
             }
         }
+
+        $recommendations->notifyNewRecommendations(
+            $user,
+            $profile->load('user'),
+            $previousRecommendations,
+        );
 
         return redirect()->route('business-profile.show')->with('status', 'Your business profile has been updated.');
     }
@@ -353,5 +408,21 @@ class BusinessProfileController extends Controller
         }
 
         return $path;
+    }
+
+    private function profileAuditSnapshot(User $user, BusinessProfile $profile): array
+    {
+        return [
+            'owner' => $user->only([
+                'given_name', 'last_name', 'suffix', 'business_name', 'email', 'mobile_number',
+                'province', 'municipality', 'barangay', 'latitude', 'longitude',
+            ]),
+            'business' => $profile->only([
+                'business_type', 'established_year', 'total_assets', 'annual_gross_sales', 'employee_count',
+                'business_activity', 'business_activity_other', 'main_market', 'key_challenges',
+                'challenge_other', 'product_service_updates', 'production_inputs', 'production_input_other',
+                'documents',
+            ]),
+        ];
     }
 }

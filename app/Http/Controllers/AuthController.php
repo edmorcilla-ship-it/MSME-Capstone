@@ -159,7 +159,7 @@ class AuthController extends Controller
 
             $request->session()->regenerate();
 
-            return redirect()->route('agency.dashboard');
+            return redirect()->route('agency-admin.dashboard');
         }
 
         $request->session()->regenerate();

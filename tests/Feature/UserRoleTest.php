@@ -4,9 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\Agency;
 use App\Models\BusinessProfile;
+use App\Models\EligibilityRequirement;
+use App\Models\Service;
 use App\Models\User;
+use App\Notifications\BusinessRecommendationNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -284,7 +288,7 @@ class UserRoleTest extends TestCase
             ->assertSee('Welcome,')
             ->assertSee('My Business Profile')
             ->assertSee('Agency Support')
-            ->assertSee('Recommended Services')
+            ->assertSee('Recommended Programs')
             ->assertSee('Reports & Certifications')
             ->assertSee('My Assistance Overview')
             ->assertSee('Switch to night mode')
@@ -377,7 +381,7 @@ class UserRoleTest extends TestCase
 
         $this->get(route('business-support.recommendations'))
             ->assertOk()
-            ->assertSee('Recommended Services')
+            ->assertSee('Recommended Programs')
             ->assertSee('Incubation Stage')
             ->assertDontSee('Business Progress Report');
 
@@ -399,6 +403,9 @@ class UserRoleTest extends TestCase
             'business-support.agencies',
             'business-support.recommendations',
             'business-support.reports',
+            'business-needs.index',
+            'business-support.referrals.index',
+            'business-support.assistance.index',
         ];
 
         foreach ([$unprofiledUser, $admin] as $user) {
@@ -415,8 +422,24 @@ class UserRoleTest extends TestCase
     public function test_business_owner_can_edit_profile_details_and_private_images(): void
     {
         Storage::fake('local');
+        Notification::fake();
         $user = User::factory()->create(['role' => 'user', 'business_name' => 'Old Business Name']);
         $profile = $this->createBusinessProfile($user);
+        $agency = Agency::query()->create(['name' => 'Profile Match Agency', 'category' => 'training', 'is_active' => true]);
+        $service = Service::query()->create([
+            'agency_id' => $agency->id,
+            'name' => 'Handmade Goods Development Program',
+            'description' => 'A program matched after profile updates.',
+            'category' => 'training',
+            'required_documents' => [],
+            'application_process' => 'Contact the agency.',
+            'contact_person' => 'Program Officer',
+            'status' => Service::STATUS_ACTIVE,
+        ]);
+        EligibilityRequirement::query()->create([
+            'service_id' => $service->id,
+            'criteria' => ['business_size' => 'Micro', 'sector' => 'Handmade goods', 'location' => 'Tarlac', 'min_years' => 1],
+        ]);
         $oldProfilePicturePath = 'user-profile-images/'.$user->id.'/old-profile.png';
         $oldBackgroundPath = 'user-profile-images/'.$user->id.'/old-background.png';
         Storage::disk('local')->put($oldProfilePicturePath, 'old profile image');
@@ -445,6 +468,13 @@ class UserRoleTest extends TestCase
             'last_name' => 'Morcilla',
             'suffix' => 'Jr.',
             'business_name' => 'Updated Business Name',
+            'email' => $user->email,
+            'mobile_number' => $user->mobile_number,
+            'province' => 'Tarlac',
+            'municipality' => 'City of Tarlac',
+            'barangay' => 'San Rafael',
+            'latitude' => '15.48',
+            'longitude' => '120.59',
             'business_type' => 'Partnership',
             'year_established' => 2018,
             'total_assets' => '250000.00',
@@ -475,6 +505,14 @@ class UserRoleTest extends TestCase
         $this->assertSame(2018, $profile->established_year);
         $this->assertSame('Handmade goods', $profile->business_activity_other);
         $this->assertSame(['Financing', 'Other'], $profile->key_challenges);
+        Notification::assertSentTo($user, BusinessRecommendationNotification::class, fn ($notification) => $notification->serviceId === $service->id);
+        $this->assertDatabaseHas('audit_logs', [
+            'agency_id' => null,
+            'user_id' => $user->id,
+            'entity_type' => BusinessProfile::class,
+            'entity_id' => $profile->id,
+            'action' => 'msme.profile_updated',
+        ]);
         Storage::disk('local')->assertExists($user->profile_picture_path);
         Storage::disk('local')->assertExists($user->profile_background_path);
         Storage::disk('local')->assertMissing($oldProfilePicturePath);
@@ -618,6 +656,13 @@ class UserRoleTest extends TestCase
             ->assertSessionHas('status');
 
         $profile = $user->businessProfile()->firstOrFail();
+        $this->assertDatabaseHas('audit_logs', [
+            'agency_id' => null,
+            'user_id' => $user->id,
+            'entity_type' => BusinessProfile::class,
+            'entity_id' => $profile->id,
+            'action' => 'msme.profile_created',
+        ]);
         $this->assertSame(2010, $profile->established_year);
         $this->assertSame(['Financing', 'Other'], $profile->key_challenges);
         $this->assertCount(5, $profile->documentVerifications);

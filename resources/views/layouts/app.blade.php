@@ -359,8 +359,9 @@
     @php
         $adminLayout = auth()->check() && auth()->user()->isAdmin();
         $userLayout = auth()->check() && auth()->user()->role === 'user';
+        $agencyAdminLayout = auth()->check() && auth()->user()->isApprovedAgency();
         $agencyLayout = auth()->check() && auth()->user()->isAgency();
-        $portalLayout = $adminLayout || $userLayout || $agencyLayout;
+        $portalLayout = $adminLayout || $userLayout || $agencyLayout || $agencyAdminLayout;
         $hasBusinessProfile = $userLayout && isset($profile) && $profile !== null;
         $pendingAccountApprovalCount = $adminLayout
             ? \App\Models\User::query()
@@ -371,7 +372,7 @@
             : 0;
         $recentNotifications = $userLayout ? auth()->user()->notifications()->latest()->limit(5)->get() : collect();
         $unreadNotificationCount = $userLayout ? auth()->user()->unreadNotifications()->count() : 0;
-        $agencyDisplayName = $agencyLayout ? (auth()->user()->agency?->name ?? auth()->user()->name) : null;
+        $agencyDisplayName = $agencyLayout || $agencyAdminLayout ? (auth()->user()->agency?->name ?? auth()->user()->name) : null;
     @endphp
     <div class="page-loading-overlay" id="page-loading-overlay" role="status" aria-live="polite">
         <div class="page-loader-content">
@@ -383,7 +384,7 @@
             <span class="page-loader-progress" aria-hidden="true"></span>
         </div>
     </div>
-    <header class="{{ $adminLayout || $agencyLayout ? 'admin-header' : ($userLayout ? 'user-header' : '') }}">
+    <header class="{{ $adminLayout || $agencyLayout || $agencyAdminLayout ? 'admin-header' : ($userLayout ? 'user-header' : '') }}">
         <nav class="nav {{ $portalLayout ? 'admin-nav' : '' }}" aria-label="Main navigation">
             @if ($portalLayout)
                 <a class="brand" href="{{ route('dashboard') }}">
@@ -441,7 +442,7 @@
                                 </section>
                             </div>
                         @endif
-                        @if ($adminLayout || $agencyLayout)
+                        @if ($adminLayout || $agencyLayout || $agencyAdminLayout)
                             <button id="theme-toggle" class="portal-tool-button" type="button" aria-label="Switch to night mode" aria-pressed="false">
                                 <svg class="theme-sun-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
                                 <svg class="theme-moon-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg>
@@ -450,16 +451,16 @@
                         @if ($userLayout && $hasBusinessProfile)
                             <a class="admin-identity admin-identity-link" href="{{ route('business-profile.edit') }}" aria-label="Edit your name, profile picture, and dashboard background">
                         @else
-                            <div class="admin-identity" aria-label="Signed in as {{ $agencyLayout ? $agencyDisplayName : auth()->user()->name }}, {{ $adminLayout ? 'Administrator' : ($agencyLayout ? 'Agency representative' : 'Business Owner') }}">
+                            <div class="admin-identity" aria-label="Signed in as {{ $agencyLayout || $agencyAdminLayout ? $agencyDisplayName : auth()->user()->name }}, {{ $adminLayout ? 'Administrator' : ($agencyAdminLayout ? 'Agency Administrator' : ($agencyLayout ? 'Agency representative' : 'Business Owner')) }}">
                         @endif
                             <span class="admin-avatar" aria-hidden="true">
                                 @if ($userLayout && auth()->user()->profile_picture_path)
                                     <img src="{{ route('business-profile.image', ['imageType' => 'profile']) }}" alt="">
                                 @else
-                                    {{ strtoupper(substr($agencyLayout ? $agencyDisplayName : auth()->user()->name, 0, 1)) }}
+                                    {{ strtoupper(substr($agencyLayout || $agencyAdminLayout ? $agencyDisplayName : auth()->user()->name, 0, 1)) }}
                                 @endif
                             </span>
-                            <span class="admin-identity-copy"><strong>{{ $agencyLayout ? $agencyDisplayName : auth()->user()->name }}</strong><small>{{ $adminLayout ? 'Administrator' : ($agencyLayout ? 'Agency representative' : 'Business Owner') }}</small></span>
+                            <span class="admin-identity-copy"><strong>{{ $agencyLayout || $agencyAdminLayout ? $agencyDisplayName : auth()->user()->name }}</strong><small>{{ $adminLayout ? 'Administrator' : ($agencyAdminLayout ? 'Agency Administrator' : ($agencyLayout ? 'Agency representative' : 'Business Owner')) }}</small></span>
                         @if ($userLayout && $hasBusinessProfile)
                             </a>
                         @else
@@ -481,10 +482,10 @@
         </nav>
     </header>
     @if ($portalLayout)
-        <div class="{{ $adminLayout || $agencyLayout ? 'admin-layout' : 'user-layout' }}">
-            <aside class="admin-sidebar" aria-label="{{ $adminLayout ? 'Administrator menu' : ($agencyLayout ? 'Agency menu' : 'Business owner menu') }}">
-                <div class="admin-sidebar-heading">{{ $adminLayout ? 'Administration' : ($agencyLayout ? 'Agency account' : 'My Business') }}</div>
-                <nav class="admin-side-nav" aria-label="{{ $adminLayout ? 'Administrator navigation' : ($agencyLayout ? 'Agency navigation' : 'Business owner navigation') }}">
+        <div class="{{ $adminLayout || $agencyLayout || $agencyAdminLayout ? 'admin-layout' : 'user-layout' }}">
+            <aside class="admin-sidebar" aria-label="{{ $adminLayout ? 'Administrator menu' : ($agencyLayout || $agencyAdminLayout ? 'Agency menu' : 'Business owner menu') }}">
+                <div class="admin-sidebar-heading">{{ $adminLayout ? 'Administration' : ($agencyLayout ? 'Agency account' : ($agencyAdminLayout ? 'Agency Administration' : 'My Business')) }}</div>
+                <nav class="admin-side-nav" aria-label="{{ $adminLayout ? 'Administrator navigation' : ($agencyLayout || $agencyAdminLayout ? 'Agency navigation' : 'Business owner navigation') }}">
                     @if ($adminLayout)
                         <a class="admin-nav-link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif>
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
@@ -521,6 +522,25 @@
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
                             <span>Send Notifications</span>
                         </a>
+                    @elseif ($agencyAdminLayout)
+                        <a class="admin-nav-link {{ request()->routeIs('agency-admin.dashboard') ? 'is-active' : '' }}" href="{{ route('agency-admin.dashboard') }}">
+                            <span>Dashboard</span>
+                        </a>
+                        <a class="admin-nav-link {{ request()->routeIs('agency-admin.services.*') ? 'is-active' : '' }}" href="{{ route('agency-admin.services.index') }}">
+                            <span>Services</span>
+                        </a>
+                        <a class="admin-nav-link {{ request()->routeIs('agency-admin.referrals.*') ? 'is-active' : '' }}" href="{{ route('agency-admin.referrals.index') }}">
+                            <span>Referrals</span>
+                        </a>
+                        <a class="admin-nav-link {{ request()->routeIs('agency-admin.assistance.*') ? 'is-active' : '' }}" href="{{ route('agency-admin.assistance.index') }}">
+                            <span>Assistance Records</span>
+                        </a>
+                        <a class="admin-nav-link {{ request()->routeIs('agency-admin.reports*') ? 'is-active' : '' }}" href="{{ route('agency-admin.reports') }}">
+                            <span>Reports</span>
+                        </a>
+                        <a class="admin-nav-link {{ request()->routeIs('agency.dashboard') ? 'is-active' : '' }}" href="{{ route('agency.dashboard') }}">
+                            <span>Agency Communications</span>
+                        </a>
                     @elseif ($agencyLayout)
                         <a class="admin-nav-link {{ request()->routeIs('agency.dashboard') ? 'is-active' : '' }}" href="{{ route('agency.dashboard') }}" @if (request()->routeIs('agency.dashboard')) aria-current="page" @endif>
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
@@ -536,9 +556,18 @@
                             <span>My Business Profile</span>
                         </a>
                         @if ($hasBusinessProfile)
-                            <a class="admin-nav-link {{ request()->routeIs('business-support.recommendations') ? 'is-active' : '' }}" href="{{ route('business-support.recommendations') }}" @if (request()->routeIs('business-support.recommendations')) aria-current="page" @endif>
+                            <a class="admin-nav-link {{ request()->routeIs('business-needs.*') ? 'is-active' : '' }}" href="{{ route('business-needs.index') }}" @if (request()->routeIs('business-needs.*')) aria-current="page" @endif>
+                                <span>Business Needs</span>
+                            </a>
+                            <a class="admin-nav-link {{ request()->routeIs('business-support.recommendations', 'business-support.service') ? 'is-active' : '' }}" href="{{ route('business-support.recommendations') }}" @if (request()->routeIs('business-support.recommendations', 'business-support.service')) aria-current="page" @endif>
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
-                                <span>Recommended Services</span>
+                                <span>Recommended Programs</span>
+                            </a>
+                            <a class="admin-nav-link {{ request()->routeIs('business-support.referrals.*') ? 'is-active' : '' }}" href="{{ route('business-support.referrals.index') }}" @if (request()->routeIs('business-support.referrals.*')) aria-current="page" @endif>
+                                <span>My Referrals</span>
+                            </a>
+                            <a class="admin-nav-link {{ request()->routeIs('business-support.assistance*') ? 'is-active' : '' }}" href="{{ route('business-support.assistance.index') }}" @if (request()->routeIs('business-support.assistance*')) aria-current="page" @endif>
+                                <span>Assistance History</span>
                             </a>
                             <a class="admin-nav-link {{ request()->routeIs('business-support.reports') ? 'is-active' : '' }}" href="{{ route('business-support.reports') }}" @if (request()->routeIs('business-support.reports')) aria-current="page" @endif>
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>
@@ -562,7 +591,7 @@
                 </div>
             </aside>
     @endif
-    <main class="{{ $adminLayout || $agencyLayout ? 'admin-main' : ($userLayout ? 'user-main' : '') }} {{ $mainClass ?? '' }}">
+    <main class="{{ $adminLayout || $agencyLayout || $agencyAdminLayout ? 'admin-main' : ($userLayout ? 'user-main' : '') }} {{ $mainClass ?? '' }}">
         @if (session('status'))
             <div class="message" role="status">{{ session('status') }}</div>
         @endif
@@ -625,7 +654,7 @@
             })();
         </script>
     @endif
-    @if ($adminLayout || $agencyLayout)
+    @if ($adminLayout || $agencyLayout || $agencyAdminLayout)
         <script>
             (() => {
                 const root = document.documentElement;

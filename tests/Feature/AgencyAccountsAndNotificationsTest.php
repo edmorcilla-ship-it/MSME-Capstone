@@ -47,7 +47,7 @@ class AgencyAccountsAndNotificationsTest extends TestCase
         $this->post(route('login.store'), [
             'email' => $account->email,
             'password' => 'password',
-        ])->assertRedirect(route('agency.dashboard'));
+        ])->assertRedirect(route('agency-admin.dashboard'));
 
         $this->get(route('agency.dashboard'))
             ->assertOk()
@@ -105,7 +105,10 @@ class AgencyAccountsAndNotificationsTest extends TestCase
         $this->post(route('login.store'), [
             'email' => $account->email,
             'password' => 'correct-horse-battery',
-        ])->assertRedirect(route('agency.dashboard'));
+        ])->assertRedirect(route('agency-admin.dashboard'));
+        $this->get(route('agency-admin.dashboard'))
+            ->assertOk()
+            ->assertSee($agency->name);
         $this->post(route('logout'));
 
         $this->get(route('login'))

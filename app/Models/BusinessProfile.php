@@ -7,6 +7,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property int|null $established_year
+ * @property string|null $business_activity
+ * @property string|null $business_activity_other
+ * @property string|int|float|null $total_assets
+ */
 class BusinessProfile extends Model
 {
     protected $fillable = [
@@ -54,6 +62,21 @@ class BusinessProfile extends Model
     public function documentVerifications(): HasMany
     {
         return $this->hasMany(DocumentVerification::class);
+    }
+
+    public function businessNeeds(): HasMany
+    {
+        return $this->hasMany(BusinessNeed::class, 'msme_id');
+    }
+
+    public function referrals(): HasMany
+    {
+        return $this->hasMany(Referral::class, 'msme_id');
+    }
+
+    public function assistanceRecords(): HasMany
+    {
+        return $this->hasMany(AssistanceRecord::class, 'msme_id');
     }
 
     public function enterpriseSize(): string

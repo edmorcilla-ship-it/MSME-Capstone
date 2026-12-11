@@ -4,10 +4,17 @@ use App\Http\Controllers\Admin\AgencyAccountController as AdminAgencyAccountCont
 use App\Http\Controllers\Admin\AgencyController as AdminAgencyController;
 use App\Http\Controllers\Admin\BusinessProfileController as AdminBusinessProfileController;
 use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
+use App\Http\Controllers\Admin\ReferralAssignmentController as AdminReferralAssignmentController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\AgencyAdmin\AssistanceController as AgencyAdminAssistanceController;
+use App\Http\Controllers\AgencyAdmin\DashboardController as AgencyAdminDashboardController;
+use App\Http\Controllers\AgencyAdmin\ReferralController as AgencyAdminReferralController;
+use App\Http\Controllers\AgencyAdmin\ReportController as AgencyAdminReportController;
+use App\Http\Controllers\AgencyAdmin\ServiceController as AgencyAdminServiceController;
 use App\Http\Controllers\AgencyPortalController;
 use App\Http\Controllers\AgencyRegistrationController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BusinessNeedController;
 use App\Http\Controllers\BusinessPortalController;
 use App\Http\Controllers\BusinessProfileController;
 use App\Http\Controllers\DashboardController;
@@ -45,6 +52,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::middleware('business-owner')->group(function () {
+        Route::get('/business-needs', [BusinessNeedController::class, 'index'])->name('business-needs.index');
+        Route::get('/business-needs/create', [BusinessNeedController::class, 'create'])->name('business-needs.create');
+        Route::post('/business-needs', [BusinessNeedController::class, 'store'])->name('business-needs.store');
+        Route::get('/business-needs/{need}', [BusinessNeedController::class, 'show'])->whereNumber('need')->name('business-needs.show');
+        Route::get('/business-needs/{need}/edit', [BusinessNeedController::class, 'edit'])->whereNumber('need')->name('business-needs.edit');
+        Route::put('/business-needs/{need}', [BusinessNeedController::class, 'update'])->whereNumber('need')->name('business-needs.update');
         Route::get('/my-business-profile', [BusinessPortalController::class, 'profile'])->name('business-profile.show');
         Route::get('/my-business-profile/edit', [BusinessProfileController::class, 'edit'])->name('business-profile.edit');
         Route::put('/my-business-profile', [BusinessProfileController::class, 'update'])->name('business-profile.update');
@@ -55,6 +68,14 @@ Route::middleware('auth')->group(function () {
             ->name('business-profile.documents.file');
         Route::get('/agency-support', [BusinessPortalController::class, 'agencySupport'])->name('business-support.agencies');
         Route::get('/recommended-services', [BusinessPortalController::class, 'recommendations'])->name('business-support.recommendations');
+        Route::get('/recommended-services/{service}', [BusinessPortalController::class, 'service'])->whereNumber('service')->name('business-support.service');
+        Route::post('/recommended-services/{service}/request', [BusinessPortalController::class, 'requestReferral'])->whereNumber('service')->name('business-support.referral-request');
+        Route::get('/my-referrals', [BusinessPortalController::class, 'referrals'])->name('business-support.referrals.index');
+        Route::get('/my-referrals/{referral}', [BusinessPortalController::class, 'referral'])->whereNumber('referral')->name('business-support.referral');
+        Route::get('/my-assistance', [BusinessPortalController::class, 'assistance'])->name('business-support.assistance.index');
+        Route::get('/my-assistance/{record}', [BusinessPortalController::class, 'assistanceDetail'])->whereNumber('record')->name('business-support.assistance-detail');
+        Route::get('/my-assistance/{record}/documents/{document}', [BusinessPortalController::class, 'assistanceDocument'])
+            ->whereNumber('record')->whereNumber('document')->name('business-support.assistance-document');
         Route::get('/my-reports', [BusinessPortalController::class, 'reports'])->name('business-support.reports');
         Route::get('/reports/business-progress', [ReportController::class, 'businessProgress'])->name('reports.business-progress');
         Route::get('/reports/digital-certificate', [ReportController::class, 'certificate'])->name('reports.digital-certificate');
@@ -72,6 +93,31 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::get('/dashboard', [AgencyPortalController::class, 'index'])->name('dashboard');
             Route::post('/notifications', [AgencyPortalController::class, 'storeNotification'])->name('notifications.store');
+        });
+
+    Route::prefix('agency-admin')
+        ->name('agency-admin.')
+        ->middleware('agency-admin')
+        ->group(function () {
+            Route::get('/dashboard', AgencyAdminDashboardController::class)->name('dashboard');
+            Route::get('/services', [AgencyAdminServiceController::class, 'index'])->name('services.index');
+            Route::get('/services/create', [AgencyAdminServiceController::class, 'create'])->name('services.create');
+            Route::post('/services', [AgencyAdminServiceController::class, 'store'])->name('services.store');
+            Route::get('/services/{service}/edit', [AgencyAdminServiceController::class, 'edit'])->whereNumber('service')->name('services.edit');
+            Route::put('/services/{service}', [AgencyAdminServiceController::class, 'update'])->whereNumber('service')->name('services.update');
+            Route::patch('/services/{service}/deactivate', [AgencyAdminServiceController::class, 'deactivate'])->whereNumber('service')->name('services.deactivate');
+            Route::get('/referrals', [AgencyAdminReferralController::class, 'index'])->name('referrals.index');
+            Route::get('/referrals/{referral}', [AgencyAdminReferralController::class, 'show'])->whereNumber('referral')->name('referrals.show');
+            Route::patch('/referrals/{referral}/status', [AgencyAdminReferralController::class, 'updateStatus'])->whereNumber('referral')->name('referrals.status');
+            Route::get('/assistance', [AgencyAdminAssistanceController::class, 'index'])->name('assistance.index');
+            Route::get('/assistance/create', [AgencyAdminAssistanceController::class, 'create'])->name('assistance.create');
+            Route::post('/assistance', [AgencyAdminAssistanceController::class, 'store'])->name('assistance.store');
+            Route::get('/assistance/{record}/edit', [AgencyAdminAssistanceController::class, 'edit'])->whereNumber('record')->name('assistance.edit');
+            Route::put('/assistance/{record}', [AgencyAdminAssistanceController::class, 'update'])->whereNumber('record')->name('assistance.update');
+            Route::get('/assistance/{record}/documents/{document}', [AgencyAdminAssistanceController::class, 'document'])->whereNumber('record')->whereNumber('document')->name('assistance.document');
+            Route::get('/assistance/msmes/{msme}/history', [AgencyAdminAssistanceController::class, 'history'])->whereNumber('msme')->name('assistance.history');
+            Route::get('/reports', [AgencyAdminReportController::class, 'index'])->name('reports');
+            Route::get('/reports/export', [AgencyAdminReportController::class, 'export'])->name('reports.export');
         });
 });
 
@@ -92,6 +138,8 @@ Route::prefix('admin')
             ->name('document-verifications.review');
         Route::resource('agencies', AdminAgencyController::class)->except(['show']);
         Route::get('/agency-accounts', [AdminAgencyAccountController::class, 'index'])->name('agency-accounts.index');
+        Route::get('/referrals/create', [AdminReferralAssignmentController::class, 'create'])->name('referrals.create');
+        Route::post('/referrals', [AdminReferralAssignmentController::class, 'store'])->name('referrals.store');
         Route::patch('/agency-accounts/{user}/approve', [AdminAgencyAccountController::class, 'approve'])->name('agency-accounts.approve');
         Route::patch('/agency-accounts/{user}/reject', [AdminAgencyAccountController::class, 'reject'])->name('agency-accounts.reject');
         Route::get('/notifications/create', [AdminNotificationController::class, 'create'])->name('notifications.create');

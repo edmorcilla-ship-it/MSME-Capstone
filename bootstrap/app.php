@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAgencyAdministrator;
 use App\Http\Middleware\EnsureApprovedAgency;
 use App\Http\Middleware\EnsureBusinessOwner;
 use App\Http\Middleware\EnsureUserIsAdmin;
@@ -18,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsureUserIsAdmin::class,
             'business-owner' => EnsureBusinessOwner::class,
             'approved-agency' => EnsureApprovedAgency::class,
+            'agency-admin' => EnsureAgencyAdministrator::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

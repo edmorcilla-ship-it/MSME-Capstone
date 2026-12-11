@@ -36,7 +36,7 @@ class AgencyAccountController extends Controller
             'agency_rejected_at' => null,
         ])->save();
 
-        return back()->with('status', $user->name.' can now log in as an agency representative.');
+        return back()->with('status', $user->name.' can now access the agency management portal.');
     }
 
     public function reject(User $user): RedirectResponse

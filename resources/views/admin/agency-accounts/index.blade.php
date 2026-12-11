@@ -2,14 +2,18 @@
 
 @section('content')
     <section class="card">
-        <h1>Agency account approvals</h1>
-        <p>Review self-registered agency representatives. Only approved accounts can sign in and message business owners.</p>
+        <div class="page-heading">
+            <div><h1>Agency account approvals</h1><p>Review registered agency accounts. Approved accounts can manage their selected agency in the agency portal.</p></div>
+            <div class="actions">
+                <a class="button" href="{{ route('admin.referrals.create') }}">Assign MSME referral</a>
+            </div>
+        </div>
 
         <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
-                        <th>Representative</th>
+                        <th>Agency account</th>
                         <th>Email</th>
                         <th>Agency</th>
                         <th>Status</th>
@@ -62,4 +66,11 @@
         </div>
         <div class="actions">{{ $accounts->links() }}</div>
     </section>
+@endsection
+
+@section('head')
+    <style>
+        .page-heading, .actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .page-heading p { margin: 4px 0 0; }
+    </style>
 @endsection

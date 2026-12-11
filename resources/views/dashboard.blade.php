@@ -7,6 +7,16 @@
         .business-dashboard-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; }
         .business-dashboard-heading h2, .business-dashboard h2 { margin: 0; font-size: 18px; }
         .business-dashboard-heading p, .business-dashboard .section-intro { margin: 7px 0 0; font-size: 13px; }
+        .owner-dashboard-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+        .owner-dashboard-metric { display: grid; align-content: start; gap: 7px; padding: 18px; border: 1px solid #e3e9f2; border-radius: 12px; background: #fff; text-decoration: none; }
+        .owner-dashboard-metric span { color: #64738a; font-size: 12px; }
+        .owner-dashboard-metric strong { color: #17345e; font-size: 25px; }
+        .owner-dashboard-recommendations { display: grid; gap: 12px; }
+        .owner-dashboard-recommendations h2 { margin: 0; font-size: 18px; }
+        .owner-dashboard-program { display: flex; justify-content: space-between; gap: 14px; padding: 13px 0; border-top: 1px solid #e8edf4; }
+        .owner-dashboard-program strong { font-size: 13px; }
+        .owner-dashboard-program small { display: block; margin-top: 4px; color: #64738a; font-size: 11px; }
+        .owner-dashboard-recommendations .empty-note { margin: 0; color: #64738a; font-size: 13px; }
         .enterprise-tag, .coming-soon-tag, .pathway-tags span, .support-list span { display: inline-flex; align-items: center; border-radius: 999px; padding: 7px 11px; background: #eaf0ff; color: #28479f; font-size: 12px; font-weight: 700; }
         .enterprise-tag { white-space: nowrap; }
         .business-dashboard-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
@@ -359,7 +369,7 @@
         html[data-portal-theme="dark"] .admin-report .business-type-card-share { color: #e7eef9; }
         html[data-portal-theme="dark"] .admin-report .business-type-card { border-color: #35465e; background: linear-gradient(145deg, #1b2c44, #17263d); }
         html[data-portal-theme="dark"] .admin-report .business-type-card-count { color: #b6c2d4; }
-        @media (max-width: 760px) { .user-feature-grid, .user-overview-grid { grid-template-columns: 1fr; } .user-feature-card { min-height: 150px; } }
+        @media (max-width: 760px) { .user-feature-grid, .user-overview-grid, .owner-dashboard-metrics { grid-template-columns: 1fr; } .user-feature-card { min-height: 150px; } .owner-dashboard-program { align-items: flex-start; flex-direction: column; } }
         @media (max-width: 520px) { .user-welcome-banner { align-items: flex-start; gap: 13px; padding: 20px; } .welcome-icon { width: 44px; height: 44px; border-radius: 12px; } .welcome-icon svg { width: 26px; height: 26px; } .welcome-copy h1 { font-size: 23px; } }
         @media (max-width: 520px) { .stage-roadmap { grid-template-columns: 1fr; } .business-dashboard-heading { flex-direction: column; } }
     </style>
@@ -384,6 +394,23 @@
                     </div>
                 </section>
 
+                @if ($businessOverview)
+                    <section class="owner-dashboard-metrics" aria-label="Business account overview">
+                        <a class="owner-dashboard-metric" href="{{ route('business-profile.edit') }}">
+                            <span>Profile completeness</span><strong>{{ $businessOverview['profileCompleteness'] }}%</strong>
+                            <small>Update your details</small>
+                        </a>
+                        <a class="owner-dashboard-metric" href="{{ route('business-needs.index') }}">
+                            <span>Open business needs</span><strong>{{ $businessOverview['openNeeds'] }}</strong>
+                            <small>View your support requests</small>
+                        </a>
+                        <a class="owner-dashboard-metric" href="{{ route('business-support.referrals.index') }}">
+                            <span>Active referrals</span><strong>{{ $businessOverview['activeReferrals'] }}</strong>
+                            <small>Check referral progress</small>
+                        </a>
+                    </section>
+                @endif
+
                 <div class="user-feature-grid" aria-label="Business owner quick links">
                     <a class="user-feature-card profile" href="{{ route('business-profile.show') }}">
                         <div>
@@ -393,23 +420,46 @@
                         </div>
                         <span class="user-feature-cta">View Profile <span aria-hidden="true">→</span></span>
                     </a>
-                    <a class="user-feature-card agencies" href="{{ route('business-support.agencies') }}">
+                    <a class="user-feature-card agencies" href="{{ route('business-support.assistance.index') }}">
                         <div>
                             <div class="user-feature-top"><span class="user-feature-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M13 8h22a4 4 0 0 1 4 4v29H9V12a4 4 0 0 1 4-4z" fill="currentColor" stroke="none"/><path d="M18 8a6 6 0 0 1 12 0v4H18z" fill="currentColor" stroke="none"/><path d="m16 25 5 5 11-11" fill="none" stroke="#fff" stroke-width="4"/></svg></span></div>
-                            <h2>Assistance Records</h2>
-                            <p>Track your assistance history.</p>
+                            <h2>Assistance History</h2>
+                            <p>Review support recorded by partner agencies.</p>
                         </div>
                         <span class="user-feature-cta">View Records <span aria-hidden="true">→</span></span>
                     </a>
                     <a class="user-feature-card services" href="{{ route('business-support.recommendations') }}">
                         <div>
                             <div class="user-feature-top"><span class="user-feature-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="m24 4 6.2 12.6 13.9 2-10.1 9.8 2.4 13.8L24 35.7l-12.4 6.5L14 28.4 3.9 18.6l13.9-2z" fill="currentColor" stroke="none"/></svg></span></div>
-                            <h2>Recommended Services</h2>
+                            <h2>Recommended Programs</h2>
                             <p>Find programs that fit your needs.</p>
                         </div>
                         <span class="user-feature-cta">View Recommendations <span aria-hidden="true">→</span></span>
                     </a>
+                    <a class="user-feature-card needs" href="{{ route('business-needs.index') }}">
+                        <div><h2>Business Needs</h2><p>Tell agencies what support your business needs.</p></div>
+                        <span class="user-feature-cta">Manage Needs <span aria-hidden="true">→</span></span>
+                    </a>
+                    <a class="user-feature-card referrals" href="{{ route('business-support.referrals.index') }}">
+                        <div><h2>My Referrals</h2><p>Follow requests and status updates.</p></div>
+                        <span class="user-feature-cta">View Referrals <span aria-hidden="true">→</span></span>
+                    </a>
                 </div>
+
+                @if ($businessOverview)
+                    <section class="card owner-dashboard-recommendations">
+                        <h2>Latest recommendations</h2>
+                        @forelse ($businessOverview['recommendations'] as $recommendation)
+                            <div class="owner-dashboard-program">
+                                <span><strong>{{ $recommendation['service']->name }}</strong><small>{{ $recommendation['service']->agency->name }} · {{ $recommendation['reasons'][0] }}</small></span>
+                                <a href="{{ route('business-support.service', $recommendation['service']) }}">View program</a>
+                            </div>
+                        @empty
+                            <p class="empty-note">Add an open business need or update your profile to find programs that may fit.</p>
+                        @endforelse
+                        <a href="{{ route('business-support.recommendations') }}">View all recommendations</a>
+                    </section>
+                @endif
             @endif
 
             @if ($adminReport)

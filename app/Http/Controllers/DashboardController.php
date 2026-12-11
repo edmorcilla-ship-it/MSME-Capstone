@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Agency;
 use App\Models\BusinessProfile;
 use App\Models\User;
+use App\Services\BusinessServiceRecommender;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -14,13 +15,13 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): View|RedirectResponse
+    public function __invoke(Request $request, BusinessServiceRecommender $recommendations): View|RedirectResponse
     {
         $user = $request->user();
         if ($user instanceof User && $user->isAgency()) {
             abort_unless($user->isApprovedAgency(), 403);
 
-            return redirect()->route('agency.dashboard');
+            return redirect()->route('agency-admin.dashboard');
         }
 
         $profile = $user->businessProfile;
@@ -30,9 +31,21 @@ class DashboardController extends Controller
         }
 
         $profile?->load('usedAgencies');
+        $businessOverview = null;
+        if ($user->role === 'user' && $profile !== null) {
+            $businessOverview = [
+                'profileCompleteness' => $this->profileCompleteness($user, $profile),
+                'openNeeds' => $profile->businessNeeds()->where('status', 'open')->count(),
+                'activeReferrals' => $profile->referrals()
+                    ->whereIn('status', ['received', 'under_review', 'approved', 'assistance_ongoing'])
+                    ->count(),
+                'recommendations' => $recommendations->recommendations($profile)->take(3),
+            ];
+        }
 
         return view('dashboard', [
             'profile' => $profile,
+            'businessOverview' => $businessOverview,
             'agencies' => Agency::query()
                 ->where('is_active', true)
                 ->orderBy('display_order')
@@ -45,6 +58,31 @@ class DashboardController extends Controller
                 : collect(),
             'adminActivities' => $user->isAdmin() ? $this->recentAdminActivities() : collect(),
         ]);
+    }
+
+    private function profileCompleteness(User $user, BusinessProfile $profile): int
+    {
+        $fields = [
+            $user->given_name,
+            $user->last_name,
+            $user->business_name,
+            $user->email,
+            $user->mobile_number,
+            $user->province,
+            $user->municipality,
+            $user->barangay,
+            $profile->business_type,
+            $profile->established_year,
+            $profile->total_assets,
+            $profile->employee_count,
+            $profile->business_activity,
+            $profile->main_market,
+            data_get($profile->documents, 'registration'),
+            data_get($profile->documents, 'owner_id'),
+        ];
+        $completed = count(array_filter($fields, static fn ($value): bool => filled($value)));
+
+        return (int) round($completed / count($fields) * 100);
     }
 
     private function recentAdminActivities(): Collection

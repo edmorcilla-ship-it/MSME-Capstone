@@ -94,6 +94,41 @@
                     </div>
                 </section>
 
+                <section class="edit-profile-section" aria-labelledby="edit-contact-location-heading">
+                    <h2 id="edit-contact-location-heading">Contact and location</h2>
+                    <p class="edit-profile-help">Keep your account contact details and business address current so agencies can reach you and match local programs.</p>
+                    <div class="edit-profile-grid">
+                        <div>
+                            <label for="email">Email address</label>
+                            <input id="email" name="email" type="email" maxlength="255" value="{{ old('email', auth()->user()->email) }}" autocomplete="email" required>
+                        </div>
+                        <div>
+                            <label for="mobile_number">Mobile number</label>
+                            <input id="mobile_number" name="mobile_number" type="tel" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" value="{{ old('mobile_number', auth()->user()->mobile_number) }}" autocomplete="tel" required>
+                        </div>
+                        <div>
+                            <label for="province">Province</label>
+                            <input id="province" name="province" type="text" maxlength="255" value="{{ old('province', auth()->user()->province) }}" required>
+                        </div>
+                        <div>
+                            <label for="municipality">Municipality / City</label>
+                            <input id="municipality" name="municipality" type="text" maxlength="255" value="{{ old('municipality', auth()->user()->municipality) }}" required>
+                        </div>
+                        <div>
+                            <label for="barangay">Barangay</label>
+                            <input id="barangay" name="barangay" type="text" maxlength="255" value="{{ old('barangay', auth()->user()->barangay) }}" required>
+                        </div>
+                        <div>
+                            <label for="latitude">Latitude <span class="muted">(Optional)</span></label>
+                            <input id="latitude" name="latitude" type="number" step="any" min="-90" max="90" value="{{ old('latitude', auth()->user()->latitude) }}">
+                        </div>
+                        <div>
+                            <label for="longitude">Longitude <span class="muted">(Optional)</span></label>
+                            <input id="longitude" name="longitude" type="number" step="any" min="-180" max="180" value="{{ old('longitude', auth()->user()->longitude) }}">
+                        </div>
+                    </div>
+                </section>
+
                 <section class="edit-profile-section" aria-labelledby="edit-business-details-heading">
                     <h2 id="edit-business-details-heading">Business details</h2>
                     <div class="edit-profile-grid">

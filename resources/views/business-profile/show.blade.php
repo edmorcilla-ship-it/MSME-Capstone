@@ -186,6 +186,17 @@
                 </div>
             </section>
 
+            <section class="profile-panel" aria-labelledby="profile-contact-heading">
+                <div class="profile-panel-heading">
+                    <span class="profile-panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="m4 7 8 6 8-6M7 3v2m10-2v2"/></svg></span>
+                    <div><h2 id="profile-contact-heading">Contact details</h2><p>How agencies can reach you</p></div>
+                </div>
+                <div class="profile-fields">
+                    <div class="profile-field"><span>Email address</span><strong>{{ auth()->user()->email }}</strong></div>
+                    <div class="profile-field"><span>Mobile number</span><strong>{{ auth()->user()->mobile_number ?: 'Not specified' }}</strong></div>
+                </div>
+            </section>
+
             <section class="profile-panel profile-panel--feature" aria-labelledby="profile-market-heading">
                 <div class="profile-feature-heading">
                     <span class="profile-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h18l-2 4H5L3 7ZM5 11v9h14v-9M9 20v-5h6v5M8 7l1-4h6l1 4"/></svg></span>

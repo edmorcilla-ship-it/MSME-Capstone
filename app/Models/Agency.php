@@ -4,7 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property bool $is_active
+ */
 class Agency extends Model
 {
     protected $fillable = [
@@ -29,5 +35,25 @@ class Agency extends Model
     {
         return $this->belongsToMany(BusinessProfile::class, 'business_profile_agency_usage')
             ->withTimestamps();
+    }
+
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class);
+    }
+
+    public function services(): HasMany
+    {
+        return $this->hasMany(Service::class);
+    }
+
+    public function referrals(): HasMany
+    {
+        return $this->hasMany(Referral::class);
+    }
+
+    public function assistanceRecords(): HasMany
+    {
+        return $this->hasMany(AssistanceRecord::class);
     }
 }

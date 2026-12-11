@@ -14,6 +14,7 @@ class OwnerNotificationController extends Controller
         $user = $this->businessOwner($request);
 
         return view('notifications.index', [
+            'profile' => $user->businessProfile,
             'notifications' => $user->notifications()->latest()->paginate(20),
         ]);
     }
@@ -27,11 +28,23 @@ class OwnerNotificationController extends Controller
         $data = $notification->getAttribute('data');
         $destination = \is_array($data) ? ($data['destination'] ?? 'dashboard') : 'dashboard';
 
-        return redirect()->route(
-            $destination === 'business-support.agencies'
-                ? 'business-support.agencies'
-                : 'dashboard'
-        );
+        if ($destination === 'business-support.agencies') {
+            return redirect()->route('business-support.agencies');
+        }
+
+        if ($destination === 'business-support.service' && is_numeric($data['service_id'] ?? null)) {
+            return redirect()->route('business-support.service', (int) $data['service_id']);
+        }
+
+        if ($destination === 'business-support.referral' && is_numeric($data['referral_id'] ?? null)) {
+            return redirect()->route('business-support.referral', (int) $data['referral_id']);
+        }
+
+        if ($destination === 'business-support.assistance-detail' && is_numeric($data['assistance_id'] ?? null)) {
+            return redirect()->route('business-support.assistance-detail', (int) $data['assistance_id']);
+        }
+
+        return redirect()->route('dashboard');
     }
 
     public function markAllRead(Request $request): RedirectResponse
